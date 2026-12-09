@@ -1,0 +1,53 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_34-5f632029d8abadbd2a262c6fb20035385320d4b3",
+  "solcVersion": "0.8.34",
+  "solcLongVersion": "0.8.34+commit.80d5c536",
+  "compilerType": "solc",
+  "toolVersions": {
+    "hardhat": "3.16.0"
+  },
+  "userSourceNameMap": {
+    "contracts/SurveyFactory.sol": "project/contracts/SurveyFactory.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "osaka",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode.linkReferences",
+            "evm.bytecode.object",
+            "evm.bytecode.opcodes",
+            "evm.bytecode.sourceMap",
+            "evm.deployedBytecode.immutableReferences",
+            "evm.deployedBytecode.linkReferences",
+            "evm.deployedBytecode.object",
+            "evm.deployedBytecode.opcodes",
+            "evm.deployedBytecode.sourceMap",
+            "evm.methodIdentifiers"
+          ]
+        }
+      },
+      "remappings": [],
+      "viaIR": true
+    },
+    "sources": {
+      "project/contracts/Survey.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.28;\n\nstruct Question {\n    string question;\n    string[] options;\n}\n\nstruct Answer {\n    address respondent;\n    uint8[] answers;\n}\n\ncontract Survey {\n    string public title;\n    string public description;\n    uint256 public targetNumber;\n    uint256 public rewardAmount;\n    Question[] questions;\n    Answer[] answers;\n    mapping(address => uint) testMap;\n\n\n\n    // memory, storage, calldata\n    constructor(string memory _title, string memory _description, uint256 _targetNumber, Question[] memory _questions) payable {\n        title = _title;\n        description = _description;\n        targetNumber = _targetNumber;\n        rewardAmount = msg.value / _targetNumber;\ntestMap[0x8626f6940E2eb28930eFb4CeF49B2d1F2C9C1199] = 100;   \n\n        for (uint i = 0; i < _questions.length; i++) {\n            questions.push(Question({\n                question: _questions[i].question,\n                options: _questions[i].options\n            }));\n            // Question memory q = questions.push();\n            // q.question = _questions[i].question;\n            // q.options = _questions[i].options;\n        }\n    }\n\n    function submitAnswer(Answer calldata _answer) external {\n        // length validation\n        require(_answer.answers.length == questions.length, \"Mismatch answers length\");\n\n        require(answers.length < targetNumber, \"This survey has been ended\");\n        answers.push(Answer({\n            respondent: _answer.respondent,\n            answers: _answer.answers\n        }));\n        payable(msg.sender).transfer(rewardAmount);\n    }\n\n    function getAnswers() external view returns (Answer[] memory) {\n        return answers;\n    }\n\n    function getQuestions() external view returns (Question[] memory) {\n        return questions;\n    }\n}\n\n"
+      },
+      "project/contracts/SurveyFactory.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.28;\n\nimport \"./Survey.sol\";\n\nstruct SurveySchema {\n    string title;\n    string description;\n    uint256 targetNumber;\n    Question[] questions;\n}\n\nevent SurveyCreated(address);\n\ncontract SurveyFactory {\n    uint256 public min_pool_amount;\n    uint256 public min_reward_amount;\n    Survey[] surveys;\n\n    // ex)\n    // pool amount : 50 eth\n    // target respondents number : 100\n    // reward : 50 eth / 100 == 0.5 eth\n    constructor(uint256 _min_pool_amount, uint256 _min_reward_amount) {\n        min_pool_amount = _min_pool_amount;\n        min_reward_amount = _min_reward_amount;\n    }\n\n    function createSurvey(SurveySchema calldata _survey) external payable{\n        require(msg.value >= min_pool_amount, \"Insufficient pool amount\");\n        require(msg.value / _survey.targetNumber >= min_reward_amount, \"Insufficient reward\");\n        \n\n        Survey survey = new Survey{value: msg.value}(_survey.title, _survey.description, _survey.targetNumber, _survey.questions);\n\n        surveys.push(survey);\n\n        emit SurveyCreated(address(survey));\n    }\n\n    function getSurveys() external view returns (Survey[] memory) {\n        return surveys;\n    }\n}"
+      }
+    }
+  }
+}
